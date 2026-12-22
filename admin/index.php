@@ -388,10 +388,6 @@ case 'solicitudes':
 
 /* ---------- ajustes ---------- */
 case 'ajustes':
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['probar_email'])) {
-        [$ok, $err] = email_enviar($c['email'], 'Prueba de envío · Panel de Jugadores', "Si lees esto, los avisos de propuestas y altas funcionan.\n\n" . date('d/m/Y H:i'));
-        go($A . '?p=ajustes', $ok ? 'Email de prueba enviado a ' . $c['email'] . '. Mira la bandeja de entrada (y Spam la primera vez).' : 'No se ha podido enviar: ' . $err, $ok ? 'ok' : 'err');
-    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nuevo = [];
         $mail = post('email', 160);
@@ -422,6 +418,11 @@ case 'ajustes':
             $nuevo['admin_hash'] = password_hash($p1, PASSWORD_DEFAULT);
         }
         config_save($nuevo);
+        if (isset($_POST['probar_email'])) {
+            $c = config();
+            [$ok, $err] = email_enviar($c['email'], 'Prueba de envío · Panel de Jugadores', "Si lees esto, los avisos de propuestas y altas funcionan.\n\n" . date('d/m/Y H:i'));
+            go($A . '?p=ajustes', $ok ? 'Ajustes guardados y email de prueba enviado a ' . $c['email'] . '. Mira la bandeja de entrada (y Spam la primera vez).' : 'Ajustes guardados, pero el email de prueba no ha salido: ' . $err, $ok ? 'ok' : 'err');
+        }
         go($A . '?p=ajustes', 'Ajustes guardados.');
     }
     admin_head('Ajustes', 'ajustes');
@@ -462,7 +463,7 @@ case 'ajustes':
           <label>Repite la nueva<input type="password" name="pass2" minlength="10" autocomplete="new-password"></label>
         </div>
       </fieldset>
-      <div class="savebar"><button class="btn">Guardar ajustes</button><button class="btn ghost" name="probar_email" value="1" formnovalidate>Enviar email de prueba</button><span class="muted">Guarda antes de probar.</span></div>
+      <div class="savebar"><button class="btn">Guardar ajustes</button><button class="btn ghost" name="probar_email" value="1">Guardar y enviar email de prueba</button></div>
     </form>
     <?php admin_foot(); exit;
 

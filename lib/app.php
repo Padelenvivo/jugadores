@@ -67,9 +67,9 @@ function ensure_dirs(): void {
 
 /* ---------- configuración ---------- */
 
-function config(): array {
+function config(bool $recargar = false): array {
     static $c = null;
-    if ($c !== null) return $c;
+    if ($c !== null && !$recargar) return $c;
     $def = [
         'admin_hash'    => '',
         'email'         => 'padelenvivo@gmail.com',
@@ -93,6 +93,7 @@ function config_save(array $new): void {
     $c = array_merge(config(), $new);
     write_atomic(DATA . '/config.php', "<?php\n// Configuración privada. No se sube a GitHub.\nreturn " . var_export($c, true) . ";\n");
     if (function_exists('opcache_invalidate')) @opcache_invalidate(DATA . '/config.php', true);
+    config(true);
 }
 
 /* ---------- jugadores ---------- */
