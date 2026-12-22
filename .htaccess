@@ -1,5 +1,6 @@
 # Padel en Vivo · Jugadores
 Options -Indexes
+AddType application/manifest+json .webmanifest
 DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>

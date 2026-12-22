@@ -115,11 +115,12 @@ page_header($docs[$doc] . ' · Padel en Vivo', $docs[$doc] . ' de Padel en Vivo.
 
   <h2>2. Cookies que usa este sitio</h2>
   <p>Las páginas públicas de Padel en Vivo (portada, buscador y perfiles de jugadores) <b>no instalan cookies de analítica, publicidad ni redes sociales</b>, y no cargan contenidos de terceros que las instalen.</p>
-  <p>Solo se usa una cookie técnica, únicamente cuando alguien entra en el panel de gestión:</p>
+  <p>Solo se usan cookies técnicas, únicamente cuando alguien entra en el panel de gestión:</p>
   <table class="ltable">
     <thead><tr><th>Cookie</th><th>Titular</th><th>Finalidad</th><th>Duración</th></tr></thead>
     <tbody>
       <tr><td><code>pev_jugadores</code></td><td>Padel en Vivo (propia)</td><td>Mantener abierta la sesión de los administradores del panel y proteger sus formularios.</td><td>Hasta cerrar el navegador.</td></tr>
+      <tr><td><code>pev_recordar</code></td><td>Padel en Vivo (propia)</td><td>Solo si un administrador marca «Recordarme»: mantener la sesión del panel en ese dispositivo.</td><td>60 días.</td></tr>
     </tbody>
   </table>
   <p>Para medir las visitas usamos un sistema propio que <b>no utiliza cookies</b> ni guarda datos personales. Se explica en la <a href="<?= h($b) ?>privacidad/">política de privacidad</a>.</p>

@@ -56,6 +56,38 @@ function filas_txt(array $rows, array $claves): string {
     return implode("\n", array_map(fn($r) => implode(' | ', array_map(fn($k) => $r[$k] ?? '', $claves)), $rows));
 }
 
+/* ---------- «Recordarme en este dispositivo» ---------- */
+const RECORDAR_DIAS = 60;
+function recordar_lista(): array {
+    $f = DATA . '/recordar.json';
+    $l = is_file($f) ? (array)json_decode((string)file_get_contents($f), true) : [];
+    return array_values(array_filter($l, fn($t) => ($t['expira'] ?? 0) > time()));
+}
+function recordar_guardar(array $l): void { write_atomic(DATA . '/recordar.json', json_encode(array_values($l))); }
+function recordar_cookie(string $valor, int $expira): void {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    setcookie('pev_recordar', $valor, ['expires' => $expira, 'path' => base_url() . 'admin/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+}
+function recordar_crear(): void {
+    $token = bin2hex(random_bytes(32));
+    $l = recordar_lista();
+    $l[] = ['hash' => hash('sha256', $token), 'expira' => time() + RECORDAR_DIAS * 86400, 'creado' => date('c'),
+            'dispositivo' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 120)];
+    recordar_guardar($l);
+    recordar_cookie($token, time() + RECORDAR_DIAS * 86400);
+}
+function recordar_borrar(bool $todos = false): void {
+    $hash = hash('sha256', (string)($_COOKIE['pev_recordar'] ?? ''));
+    recordar_guardar($todos ? [] : array_filter(recordar_lista(), fn($t) => !hash_equals($t['hash'], $hash)));
+    recordar_cookie('', time() - 3600);
+}
+if (!is_admin() && !empty($_COOKIE['pev_recordar']) && $c['admin_hash'] !== '') {
+    $hash = hash('sha256', (string)$_COOKIE['pev_recordar']);
+    foreach (recordar_lista() as $t) {
+        if (hash_equals($t['hash'], $hash)) { session_regenerate_id(true); $_SESSION['admin'] = true; break; }
+    }
+}
+
 /* ---------- primer arranque: crear contraseña ---------- */
 if ($c['admin_hash'] === '') {
     $error = '';
@@ -68,6 +100,7 @@ if ($c['admin_hash'] === '') {
         elseif (!filter_var($mail, FILTER_VALIDATE_EMAIL)) $error = 'El email no es válido.';
         else {
             config_save(['admin_hash' => password_hash($p1, PASSWORD_DEFAULT), 'email' => $mail]);
+            recordar_guardar([]);
             session_regenerate_id(true);
             $_SESSION['admin'] = true;
             go($A, 'Panel listo. Ya puedes gestionar los jugadores.');
@@ -87,7 +120,7 @@ if ($c['admin_hash'] === '') {
 }
 
 /* ---------- login ---------- */
-if ($p === 'salir') { $_SESSION = []; session_destroy(); go($A); }
+if ($p === 'salir') { recordar_borrar(); $_SESSION = []; session_destroy(); go($A); }
 
 if (!is_admin()) {
     $error = '';
@@ -99,6 +132,7 @@ if (!is_admin()) {
             @unlink($lockf);
             session_regenerate_id(true);
             $_SESSION['admin'] = true;
+            if (!empty($_POST['recordar'])) recordar_crear();
             go($A . (isset($_GET['volver']) ? '?' . (string)$_GET['volver'] : ''));
         }
         sleep(1);
@@ -114,6 +148,7 @@ if (!is_admin()) {
     <?php if ($error): ?><div class="flash err"><?= h($error) ?></div><?php endif; ?>
     <form method="post"><?= csrf_field() ?>
       <label>Contraseña<input type="password" name="pass" required autofocus autocomplete="current-password"></label>
+      <label class="check"><input type="checkbox" name="recordar" value="1" checked> Recordarme en este dispositivo (<?= RECORDAR_DIAS ?> días)</label>
       <button class="btn">Entrar</button>
     </form></div>
     <?php admin_foot(); exit;
@@ -399,6 +434,10 @@ case 'solicitudes':
 
 /* ---------- ajustes ---------- */
 case 'ajustes':
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cerrar_todos'])) {
+        recordar_borrar(true);
+        go($A . '?p=ajustes', 'Se ha cerrado la sesión en todos los dispositivos recordados. En este seguirás dentro hasta que cierres el navegador.');
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nuevo = [];
         $mail = post('email', 160);
@@ -431,6 +470,7 @@ case 'ajustes':
             if (mb_strlen($p1) < 10) go($A . '?p=ajustes', 'La nueva contraseña debe tener al menos 10 caracteres.', 'err');
             if ($p1 !== (string)($_POST['pass2'] ?? '')) go($A . '?p=ajustes', 'Las dos contraseñas nuevas no coinciden.', 'err');
             $nuevo['admin_hash'] = password_hash($p1, PASSWORD_DEFAULT);
+            recordar_guardar([]); // cambiar la contraseña cierra la sesión en los demás dispositivos
         }
         config_save($nuevo);
         if (isset($_POST['probar_email'])) {
@@ -487,6 +527,12 @@ case 'ajustes':
           <label>Nueva contraseña<input type="password" name="pass" minlength="10" autocomplete="new-password"></label>
           <label>Repite la nueva<input type="password" name="pass2" minlength="10" autocomplete="new-password"></label>
         </div>
+      </fieldset>
+      <fieldset><legend>Dispositivos recordados</legend>
+        <?php $disp = recordar_lista(); ?>
+        <p class="muted"><?= count($disp) ?> dispositivo<?= count($disp) === 1 ? '' : 's' ?> entra<?= count($disp) === 1 ? '' : 'n' ?> sin contraseña. Si pierdes el móvil, ciérralos todos o cambia la contraseña.</p>
+        <?php if ($disp): ?><ul class="emlog"><?php foreach ($disp as $t): ?><li class="ok"><?= h(preg_match('/iPhone|iPad|Android|Macintosh|Windows/', $t['dispositivo'], $mm) ? $mm[0] : 'Navegador') ?> · desde <?= h(date('d/m/Y', strtotime($t['creado']))) ?> · caduca <?= h(date('d/m/Y', $t['expira'])) ?></li><?php endforeach; ?></ul>
+        <button class="btn ghost small" name="cerrar_todos" value="1" formnovalidate style="margin-top:10px" onclick="return confirm('¿Cerrar la sesión en todos los dispositivos?')">Cerrar sesión en todos</button><?php endif; ?>
       </fieldset>
       <div class="savebar"><button class="btn">Guardar ajustes</button><button class="btn ghost" name="probar_email" value="1">Guardar y enviar email de prueba</button></div>
     </form>
@@ -691,6 +737,14 @@ function admin_head(string $title, string $active = ''): void {
     ?><!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="<?= h($A) ?>manifest.webmanifest">
+<link rel="apple-touch-icon" href="<?= h($A) ?>apple-touch-icon.png">
+<link rel="icon" href="<?= h($A) ?>icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel PeV">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title><?= h($title) ?> · Panel Jugadores</title>
 <link rel="stylesheet" href="<?= h($A) ?>admin.css?v=<?= h(version_info()['codigo']) ?>"></head>
 <body>
