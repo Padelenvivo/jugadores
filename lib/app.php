@@ -82,6 +82,11 @@ function config(bool $recargar = false): array {
         'smtp_seguridad' => 'ssl',
         'smtp_user'      => '',
         'smtp_pass'      => '',
+        'legal_titular'  => '',
+        'legal_nif'      => '',
+        'legal_domicilio'=> '',
+        'legal_email'    => '',
+        'legal_registro' => '',
     ];
     $f = DATA . '/config.php';
     $c = is_file($f) ? array_merge($def, (array)(include $f)) : $def;
@@ -210,6 +215,9 @@ function solicitud_add(array $s): void {
     $a = json_decode((string)stream_get_contents($fh), true);
     $a = is_array($a) ? $a : [];
     array_unshift($a, $s);
+    // Política de privacidad: se conservan como máximo dos años.
+    $limite = strtotime('-2 years');
+    $a = array_values(array_filter($a, fn($x) => strtotime($x['fecha'] ?? 'now') >= $limite));
     ftruncate($fh, 0); rewind($fh);
     fwrite($fh, json_encode($a, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     flock($fh, LOCK_UN); fclose($fh);
@@ -221,6 +229,15 @@ function version_info(): array {
     $code = is_file(APP . '/VERSION') ? trim((string)file_get_contents(APP . '/VERSION')) : '';
     return ['codigo' => $code, 'sha' => $v['sha'] ?? '', 'fecha' => $v['fecha'] ?? ''];
 }
+
+/** Email que los robots no leen: el texto real lo pone un script en el navegador. */
+function email_oculto(string $e): string {
+    [$u, $d] = array_pad(explode('@', $e, 2), 2, '');
+    return '<a class="eml" href="#" data-u="' . h($u) . '" data-d="' . h($d) . '">' . h($u) . ' [arroba] ' . h($d) . '</a>';
+}
+
+/** Palabras que no pueden usarse como dirección de un jugador. */
+const RUTAS_RESERVADAS = ['admin', 'assets', 'media', 'data', 'lib', 'tools', 'precios', 'aviso-legal', 'privacidad', 'cookies', 'portada', 'enviar', 'index', 'jugador', 'legal'];
 
 // Protege data/ y media/ desde la primera visita (también en las páginas públicas).
 ensure_dirs();

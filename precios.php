@@ -64,7 +64,8 @@ page_header('Precios · Jugadores · Padel en Vivo', 'Planes para jugadores de p
     <label>Teléfono<input type="tel" name="tel" autocomplete="tel"></label>
     <label class="full">Plan que te interesa<select name="plan"><option>Perfil</option><option>Perfil Pro</option><option>Dossier a medida</option><option>Gestión de patrocinio (marcas)</option><option>Pack club</option><option>Aún no lo sé</option></select></label>
     <label class="full">Cuéntanos algo más<textarea name="msg" rows="4" placeholder="Categoría, club, resultados, qué buscas…"></textarea></label>
-    <label class="full check"><input type="checkbox" required> He leído y acepto la política de privacidad. Si el jugador es menor de edad, el alta la hace su padre, madre o tutor legal.</label>
+    <label class="full check"><input type="checkbox" required> <span>He leído y acepto la <a href="<?= h($b) ?>privacidad/" target="_blank">política de privacidad</a>. Si el jugador es menor de edad, el alta la hace su padre, madre o tutor legal.</span></label>
+    <p class="full rgpd">Responsable: Padel en Vivo. Finalidad: responder a tu solicitud y preparar tu perfil. Derechos: acceso, rectificación, supresión y otros, como se explica en la política de privacidad.</p>
     <div class="full"><button class="btn" type="submit">Enviar solicitud</button></div>
   </form>
   <div class="notice" id="ok" role="status"></div>

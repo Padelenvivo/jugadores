@@ -119,7 +119,7 @@ case 'nuevo':
         $nombre = post('nombre', 60); $apellido = post('apellido', 80);
         if ($nombre === '') go($A, 'Escribe al menos el nombre.', 'err');
         $slug = slugify($nombre . ' ' . $apellido); $base = $slug; $i = 2;
-        while (is_file(jugador_file($slug))) $slug = $base . '-' . $i++;
+        while (is_file(jugador_file($slug)) || in_array($slug, RUTAS_RESERVADAS, true)) $slug = $base . '-' . $i++;
         $j = array_replace(jugador_default(), ['slug' => $slug, 'nombre' => $nombre, 'apellido' => $apellido, 'nombre_completo' => trim("$nombre $apellido")]);
         jugador_save($j);
         go($A . '?p=editar&slug=' . $slug, 'Jugador creado. Rellena su ficha y, cuando esté lista, márcalo como publicado.');
@@ -402,6 +402,10 @@ case 'ajustes':
         $nuevo['github_branch'] = post('github_branch', 60) ?: 'main';
         if (isset($_POST['quitar_token'])) $nuevo['github_token'] = '';
         elseif (post('github_token', 200) !== '') $nuevo['github_token'] = post('github_token', 200);
+        foreach (['legal_titular' => 160, 'legal_nif' => 20, 'legal_domicilio' => 240, 'legal_registro' => 240] as $k => $max) $nuevo[$k] = post($k, $max);
+        $le = post('legal_email', 160);
+        if ($le !== '' && !filter_var($le, FILTER_VALIDATE_EMAIL)) go($A . '?p=ajustes', 'El email de contacto legal no es válido.', 'err');
+        $nuevo['legal_email'] = $le;
         $nuevo['smtp_host'] = preg_replace('/[^a-z0-9.-]/i', '', post('smtp_host', 120));
         $nuevo['smtp_port'] = max(0, min(65535, (int)($_POST['smtp_port'] ?? 465)));
         $nuevo['smtp_seguridad'] = ($_POST['smtp_seguridad'] ?? 'ssl') === 'tls' ? 'tls' : 'ssl';
@@ -432,6 +436,16 @@ case 'ajustes':
       <fieldset><legend>Emails</legend>
         <label>Email donde llegan las propuestas<input type="email" name="email" value="<?= h($c['email']) ?>" required></label>
         <label>Remitente de los avisos<input type="email" name="remitente" value="<?= h($c['remitente']) ?>"><small>Debe ser del dominio de la web (no hace falta que exista el buzón).</small></label>
+      </fieldset>
+      <fieldset id="legal"><legend>Datos legales</legend>
+        <p class="muted">Salen en el <a href="<?= h($B) ?>aviso-legal/" target="_blank">aviso legal</a> y en la <a href="<?= h($B) ?>privacidad/" target="_blank">política de privacidad</a>. Son obligatorios por ley: el nombre o la empresa que factura, su NIF y su domicilio.</p>
+        <div class="g2">
+          <label>Titular (nombre y apellidos, o razón social)<input name="legal_titular" value="<?= h($c['legal_titular']) ?>"></label>
+          <label>NIF / CIF<input name="legal_nif" value="<?= h($c['legal_nif']) ?>"></label>
+          <label>Domicilio<input name="legal_domicilio" value="<?= h($c['legal_domicilio']) ?>" placeholder="Calle, número, código postal, Palma (Illes Balears)"></label>
+          <label>Email para temas legales y de privacidad<input type="email" name="legal_email" value="<?= h($c['legal_email']) ?>" placeholder="<?= h($c['email']) ?>"><small>Vacío = el email de las propuestas. En la web se muestra protegido contra robots de spam.</small></label>
+          <label style="grid-column:1/-1">Datos del Registro Mercantil (solo si es una sociedad)<input name="legal_registro" value="<?= h($c['legal_registro']) ?>"></label>
+        </div>
       </fieldset>
       <fieldset><legend>Envío de emails (SMTP)</legend>
         <p class="muted">Tu hosting no permite enviar emails directamente. Crea en cPanel un buzón, por ejemplo <b>no-responder@padelenvivo.com</b>, y pon aquí sus datos. Las propuestas se guardan siempre en el panel aunque el email falle.</p>
@@ -516,6 +530,7 @@ default:
     admin_head('Jugadores', 'inicio');
     ?>
     <div class="headrow"><h1>Jugadores</h1><a class="btn ghost" href="<?= h($B) ?>" target="_blank">Ver la web</a></div>
+    <?php if ($c['legal_titular'] === '' || $c['legal_nif'] === '' || $c['legal_domicilio'] === ''): ?><a class="flash err" style="display:block" href="<?= h($A) ?>?p=ajustes#legal">Faltan los datos legales (titular, NIF y domicilio) para el aviso legal y la privacidad. Rellénalos en Ajustes →</a><?php endif; ?>
     <?php if ($nuevas): ?><a class="flash ok" style="display:block" href="<?= h($A) ?>?p=solicitudes">Tienes <?= $nuevas ?> mensaje<?= $nuevas > 1 ? 's' : '' ?> sin leer (propuestas, altas o contactos) →</a><?php endif; ?>
     <table class="list">
       <thead><tr><th></th><th>Jugador</th><th>Estado</th><th>Actualizado</th><th></th></tr></thead>

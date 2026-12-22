@@ -178,3 +178,22 @@ form.alta.dark textarea::placeholder{color:#7E8590}
 .notice.err{background:#FDE8EC;border-color:#F3B4C1;color:#8A0F28}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .logo.dark img{max-height:96px}
+/* páginas legales */
+.legal .wrap{max-width:860px}
+.legal h1{font-size:clamp(32px,5vw,48px);font-weight:900;letter-spacing:-.03em;margin:18px 0 6px}
+.legal .upd{color:var(--muted);font-size:14px;margin-bottom:26px}
+.legal h2{font-size:21px;margin:34px 0 10px}
+.legal p,.legal li{color:#33373e;font-size:16px;margin-bottom:10px}
+.legal ul{padding-left:20px}
+.legal a{color:var(--red-d)}
+.legal-nav{display:flex;gap:8px;flex-wrap:wrap}
+.legal-nav a{text-decoration:none;font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:#3a3e45!important}
+.legal-nav a[aria-current=page]{background:var(--ink);color:#fff!important;border-color:var(--ink)}
+.ltable{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;background:#fff}
+.ltable th,.ltable td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+.ltable th{background:#F2F0EC;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:700px){.ltable thead{display:none}.ltable td{display:block;border-top:0}.ltable tr td:first-child{border-top:1px solid var(--line);font-weight:800;background:#F7F5F2}}
+mark.pend{background:#FFE9A8;padding:0 4px;border-radius:4px}
+.rgpd{font-size:12px;color:var(--muted);line-height:1.45}
+form.alta.dark .rgpd{color:#8C939E}
+form.alta .check a{color:inherit;text-decoration:underline}

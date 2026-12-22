@@ -180,7 +180,8 @@ page_header($nombre . ' · Jugador de pádel · Padel en Vivo', $desc, '', foto(
       <option>Dossier completo</option><option>Otra propuesta</option>
     </select></label>
     <label class="full">Tu propuesta<textarea name="msg" rows="4" placeholder="Cuéntanos qué te gustaría hacer con <?= h($j['nombre']) ?>: tipo de colaboración, duración, presupuesto orientativo…"></textarea></label>
-    <label class="full check"><input type="checkbox" required> He leído y acepto la política de privacidad.</label>
+    <label class="full check"><input type="checkbox" required> He leído y acepto la <a href="<?= h($b) ?>privacidad/" target="_blank">política de privacidad</a>.</label>
+    <p class="full rgpd">Responsable: Padel en Vivo. Finalidad: gestionar tu propuesta y trasladarla al jugador o a sus tutores. Derechos: acceso, rectificación, supresión y otros, como se explica en la política de privacidad.</p>
     <div class="full"><button class="btn" type="submit">Enviar propuesta</button></div>
   </form>
   <div class="notice" id="propOk" role="status"></div>

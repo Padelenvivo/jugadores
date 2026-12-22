@@ -35,7 +35,7 @@ function page_footer(): void {
     $b = base_url(); ?>
 <footer><div class="wrap">
   <div>© <?= date('Y') ?> Padel en Vivo · Talento del pádel, conectado con las marcas</div>
-  <div><a href="#">Aviso legal</a><a href="#">Privacidad</a><a href="#">Cookies</a></div>
+  <div><a href="/">Inicio</a><a href="<?= h($b) ?>aviso-legal/">Aviso legal</a><a href="<?= h($b) ?>privacidad/">Privacidad</a><a href="<?= h($b) ?>cookies/">Cookies</a></div>
 </div></footer>
 <script src="<?= h($b) ?>assets/forms.js?v=<?= h(version_info()['codigo']) ?>"></script>
 </body>

@@ -6,6 +6,8 @@ DirectoryIndex index.php
   RewriteEngine On
   # /precios/ -> precios.php
   RewriteRule ^precios/?$ precios.php [L,QSA]
+  # páginas legales
+  RewriteRule ^(aviso-legal|privacidad|cookies)/?$ legal.php?doc=$1 [L,QSA]
   # /nombre-del-jugador/ -> jugador.php?slug=nombre-del-jugador
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

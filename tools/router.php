@@ -30,5 +30,6 @@ $run = function (string $file, array $get = []) use ($app, $pref) {
 if ($rel === '' ) return $run('index.php');
 if ($rel === 'admin/' || $rel === 'admin') return $run('admin/index.php');
 if (preg_match('#^precios/?$#', $rel)) return $run('precios.php');
+if (preg_match('#^(aviso-legal|privacidad|cookies)/?$#', $rel, $m)) return $run('legal.php', ['doc' => $m[1]]);
 if (preg_match('#^([a-z0-9][a-z0-9-]*)/?$#', $rel, $m)) return $run('jugador.php', ['slug' => $m[1]]);
 return false;

@@ -180,7 +180,8 @@ $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'www.padelenvivo.com');
         <option>Otra cosa</option>
       </select></label>
       <label class="full">Mensaje<textarea name="msg" rows="4" placeholder="Fechas, lugar, qué tienes en mente…"></textarea></label>
-      <label class="full check"><input type="checkbox" required> He leído y acepto la política de privacidad.</label>
+      <label class="full check"><input type="checkbox" required> He leído y acepto la <a href="<?= h($b) ?>privacidad/" target="_blank">política de privacidad</a>.</label>
+      <p class="full rgpd">Responsable: Padel en Vivo. Finalidad: responder a tu consulta. Derechos: acceso, rectificación, supresión y otros, como se explica en la política de privacidad.</p>
       <div class="full"><button class="btn" type="submit">Enviar</button></div>
     </form>
     <div class="notice" id="contactOk" role="status"></div>
@@ -189,7 +190,7 @@ $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'www.padelenvivo.com');
 
 <footer><div class="wrap">
   <div>© <?= date('Y') ?> Padel en Vivo · Palma de Mallorca</div>
-  <div><a href="<?= h($b) ?>">Jugadores</a><a href="<?= h($b) ?>precios/">Precios</a><a href="#">Aviso legal</a><a href="#">Privacidad</a></div>
+  <div><a href="<?= h($b) ?>">Jugadores</a><a href="<?= h($b) ?>precios/">Precios</a><a href="<?= h($b) ?>aviso-legal/">Aviso legal</a><a href="<?= h($b) ?>privacidad/">Privacidad</a><a href="<?= h($b) ?>cookies/">Cookies</a></div>
 </div></footer>
 
 <script src="<?= h($b) ?>assets/forms.js?v=<?= $v ?>"></script>
