@@ -54,6 +54,8 @@ if ($form === 'propuesta') {
     $datos = ['Tipo' => $tipo, 'Plan' => linea(campo('plan', 80)), 'Nombre' => $nombre, 'Email' => $email, 'Teléfono' => $tel];
 }
 
+require_once __DIR__ . '/lib/stats.php';
+stats_envio($form);
 solicitud_add(['id' => bin2hex(random_bytes(6)), 'fecha' => date('c'), 'form' => $form, 'datos' => $datos, 'mensaje' => $msg, 'leida' => false]);
 
 $cuerpo = '';

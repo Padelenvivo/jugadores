@@ -22,6 +22,7 @@ $fecha = '22 de diciembre de 2026';
 $b = base_url();
 $host = 'padelenvivo.com';
 
+stats_hit('legal:' . $doc);
 page_header($docs[$doc] . ' · Padel en Vivo', $docs[$doc] . ' de Padel en Vivo.');
 ?>
 <section class="legal"><div class="wrap">
@@ -83,6 +84,7 @@ page_header($docs[$doc] . ' · Padel en Vivo', $docs[$doc] . ' de Padel en Vivo.
       <tr><td>Perfiles públicos de jugadores</td><td>Nombre, edad, club, categoría, resultados, ranking, datos de audiencia en redes, fotografías y patrocinadores. <b>Nunca</b> teléfono ni email.</td><td>Dar visibilidad al jugador ante marcas para conseguir patrocinio.</td><td>Consentimiento del jugador o, si es menor, de su padre, madre o tutor (art. 6.1.a RGPD y art. 7 LOPDGDD).</td></tr>
     </tbody>
   </table>
+  <p><b>Estadísticas de visitas.</b> Contamos las visitas para saber qué páginas interesan y de dónde llegan (por ejemplo, desde Instagram o Google). Lo hacemos sin cookies y sin servicios externos: no guardamos la dirección IP. Para no contar dos veces a la misma persona en un día usamos una huella cifrada con una clave que cambia cada día y que se borra al día siguiente. Solo conservamos recuentos agregados (páginas vistas, origen, tipo de dispositivo), que no permiten identificar a nadie. Base jurídica: interés legítimo en conocer el uso del sitio (art. 6.1.f RGPD).</p>
   <p>Los campos obligatorios de cada formulario están marcados como tales. Si no se rellenan, no podemos atender la solicitud. No tomamos decisiones automatizadas ni elaboramos perfiles con fines comerciales.</p>
 
   <h2>3. Menores de edad</h2>
@@ -120,6 +122,7 @@ page_header($docs[$doc] . ' · Padel en Vivo', $docs[$doc] . ' de Padel en Vivo.
       <tr><td><code>pev_jugadores</code></td><td>Padel en Vivo (propia)</td><td>Mantener abierta la sesión de los administradores del panel y proteger sus formularios.</td><td>Hasta cerrar el navegador.</td></tr>
     </tbody>
   </table>
+  <p>Para medir las visitas usamos un sistema propio que <b>no utiliza cookies</b> ni guarda datos personales. Se explica en la <a href="<?= h($b) ?>privacidad/">política de privacidad</a>.</p>
   <p>Las cookies técnicas son necesarias para el funcionamiento del servicio y están exentas de consentimiento, según el artículo 22.2 de la LSSI-CE. Por eso este sitio no muestra un aviso de cookies.</p>
   <p>Otras secciones del dominio gestionadas con WordPress pueden usar sus propias cookies técnicas, por ejemplo al iniciar sesión en su administración.</p>
 

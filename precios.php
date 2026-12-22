@@ -3,6 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/lib/app.php';
 require __DIR__ . '/lib/layout.php';
 $b = base_url();
+stats_hit('precios');
 page_header('Precios · Jugadores · Padel en Vivo', 'Planes para jugadores de pádel que buscan sponsor, para marcas y para clubes.', 'precios');
 ?>
 <section style="padding-bottom:30px"><div class="wrap">

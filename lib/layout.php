@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/stats.php';
 
 function page_header(string $title, string $desc, string $active = '', string $og_img = ''): void {
     $b = base_url();

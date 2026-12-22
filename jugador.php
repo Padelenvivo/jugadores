@@ -6,6 +6,7 @@ require __DIR__ . '/lib/layout.php';
 $j = jugador_load((string)($_GET['slug'] ?? ''));
 $preview = $j && !$j['publicado'] && is_admin();
 if (!$j || (!$j['publicado'] && !$preview)) not_found();
+if (!$preview) stats_hit('jugador:' . $j['slug']);
 
 $b = base_url();
 $nombre = trim($j['nombre'] . ' ' . $j['apellido']);

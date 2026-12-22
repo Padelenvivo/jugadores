@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/lib/app.php';
 require dirname(__DIR__) . '/lib/uploads.php';
 require dirname(__DIR__) . '/lib/updater.php';
 require dirname(__DIR__) . '/lib/mailer.php';
+require dirname(__DIR__) . '/lib/stats.php';
 
 ensure_dirs();
 session_begin();
@@ -218,7 +219,7 @@ case 'editar':
     ?>
     <div class="headrow">
       <div><a href="<?= h($A) ?>" class="back">← Jugadores</a><h1><?= h(trim($j['nombre'] . ' ' . $j['apellido'])) ?></h1>
-      <p class="muted">Dirección: <a href="<?= h($url) ?>" target="_blank"><?= h(($_SERVER['HTTP_HOST'] ?? '') . $url) ?></a></p></div>
+      <p class="muted">Dirección: <a href="<?= h($url) ?>" target="_blank"><?= h(($_SERVER['HTTP_HOST'] ?? '') . $url) ?></a> · <a href="<?= h($A) ?>?p=estadisticas">Visitas a su ficha en 30 días: <b><?= h(num((string)(stats_suma(stats_dias(30), 'paginas')['jugador:' . $slug] ?? 0))) ?></b></a></p></div>
       <a class="btn ghost" href="<?= h($url) ?>" target="_blank"><?= $j['publicado'] ? 'Ver en la web' : 'Vista previa' ?></a>
     </div>
 
@@ -523,6 +524,124 @@ case 'actualizar':
     <?php endif; ?>
     <?php admin_foot(); exit;
 
+/* ---------- estadísticas de visitas ---------- */
+case 'estadisticas':
+    $n = in_array((int)($_GET['dias'] ?? 30), [7, 30, 90], true) ? (int)$_GET['dias'] : 30;
+    $dias = stats_dias($n);
+    $vis = array_sum(array_map(fn($d) => $d['visitantes'] ?? 0, $dias));
+    $vistas = array_sum(array_map(fn($d) => $d['vistas'] ?? 0, $dias));
+    $paginas = stats_suma($dias, 'paginas');
+    $origenes = stats_suma($dias, 'origenes');
+    $disp = stats_suma($dias, 'dispositivos');
+    $envios = stats_suma($dias, 'envios');
+    $fichas = array_filter($paginas, fn($k) => str_starts_with((string)$k, 'jugador:'), ARRAY_FILTER_USE_KEY);
+    $nombres = [];
+    foreach (jugadores_all(false) as $jj) $nombres[$jj['slug']] = trim($jj['nombre'] . ' ' . $jj['apellido']);
+    $etiqueta = function (string $k) use ($nombres): string {
+        if (str_starts_with($k, 'jugador:')) return 'Ficha · ' . ($nombres[substr($k, 8)] ?? substr($k, 8));
+        if (str_starts_with($k, 'legal:')) return 'Legal · ' . substr($k, 6);
+        return ['portada' => 'Portada (padelenvivo.com)', 'buscador' => 'Buscador de jugadores', 'precios' => 'Precios y alta'][$k] ?? $k;
+    };
+    $origen_txt = function (string $k): string {
+        foreach (['instagram' => 'Instagram', 'facebook' => 'Facebook', 'google' => 'Google', 't.co' => 'X (Twitter)', 'twitter' => 'X (Twitter)', 'x.com' => 'X (Twitter)', 'linkedin' => 'LinkedIn', 'bing' => 'Bing', 'whatsapp' => 'WhatsApp', 'tiktok' => 'TikTok', 'youtube' => 'YouTube'] as $pat => $nom) if (str_contains($k, $pat)) return $nom;
+        return $k;
+    };
+    $orig = [];
+    foreach ($origenes as $k => $v) { $t = $origen_txt((string)$k); $orig[$t] = ($orig[$t] ?? 0) + $v; }
+    arsort($orig);
+    $directo = max(0, $vis - array_sum($orig));
+    $lista = function (array $rows, int $total) {
+        $rows = array_filter($rows, fn($v) => $v > 0);
+        if (!$rows) { echo '<p class="muted">Sin datos todavía.</p>'; return; }
+        echo '<table class="list stats"><tbody>';
+        $max = max($rows);
+        foreach (array_slice($rows, 0, 10, true) as $k => $v) {
+            $pct = $total ? round($v * 100 / $total) : 0;
+            echo '<tr><td>' . h((string)$k) . '<span class="sbar" style="width:' . round($v * 100 / $max) . '%"></span></td><td class="right"><b>' . h(num((string)$v)) . '</b> <span class="muted">' . $pct . '%</span></td></tr>';
+        }
+        echo '</tbody></table>';
+    };
+    admin_head('Estadísticas', 'estadisticas');
+    $max = max(1, max(array_map(fn($d) => $d['visitantes'] ?? 0, $dias)));
+    $paso = $max <= 4 ? 1 : (int)ceil($max / 4);
+    $tope = $paso * (int)ceil($max / $paso);
+    $W = 900; $H = 220; $L = 34; $BM = 24; $T = 8;
+    $bw = ($W - $L) / $n;
+    ?>
+    <div class="headrow"><h1>Estadísticas</h1>
+      <nav class="seg"><?php foreach ([7, 30, 90] as $o): ?><a href="<?= h($A) ?>?p=estadisticas&amp;dias=<?= $o ?>"<?= $o === $n ? ' aria-current="page"' : '' ?>><?= $o ?> días</a><?php endforeach; ?></nav>
+    </div>
+    <div class="tiles4">
+      <div class="tile"><b><?= h(num((string)$vis)) ?></b><span>Visitantes</span></div>
+      <div class="tile"><b><?= h(num((string)$vistas)) ?></b><span>Páginas vistas</span></div>
+      <div class="tile"><b><?= h(num((string)array_sum($fichas))) ?></b><span>Visitas a fichas de jugadores</span></div>
+      <div class="tile"><b><?= h(num((string)array_sum($envios))) ?></b><span>Formularios enviados</span></div>
+    </div>
+
+    <div class="card chartcard">
+      <h2>Visitantes por día</h2>
+      <div class="chartwrap">
+      <svg viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-label="Visitantes por día en los últimos <?= $n ?> días">
+        <?php for ($y = 0; $y <= $tope; $y += $paso): $yy = $H - $BM - ($H - $BM - $T) * $y / $tope; ?>
+          <line x1="<?= $L ?>" x2="<?= $W ?>" y1="<?= $yy ?>" y2="<?= $yy ?>" class="grid<?= $y === 0 ? ' base' : '' ?>"/>
+          <text x="<?= $L - 8 ?>" y="<?= $yy + 4 ?>" class="ax" text-anchor="end"><?= $y ?></text>
+        <?php endfor; ?>
+        <?php $i = 0; foreach ($dias as $dia => $d):
+            $v = $d['visitantes'] ?? 0; $x = $L + $i * $bw; $w = max(2, $bw - 2);
+            $h = ($H - $BM - $T) * $v / $tope; $y0 = $H - $BM;
+            $r = min(4, $w / 2, $h);
+            $fecha = date('d/m', strtotime($dia));
+            $tip = $fecha . ' · ' . $v . ' visitante' . ($v === 1 ? '' : 's') . ' · ' . ($d['vistas'] ?? 0) . ' páginas';
+            ?>
+          <g class="col" data-tip="<?= h($tip) ?>">
+            <rect x="<?= $x ?>" y="<?= $T ?>" width="<?= $bw ?>" height="<?= $H - $BM - $T ?>" class="hit"/>
+            <?php if ($v > 0): ?><path class="bar" d="M<?= $x ?>,<?= $y0 ?> V<?= $y0 - $h + $r ?> Q<?= $x ?>,<?= $y0 - $h ?> <?= $x + $r ?>,<?= $y0 - $h ?> H<?= $x + $w - $r ?> Q<?= $x + $w ?>,<?= $y0 - $h ?> <?= $x + $w ?>,<?= $y0 - $h + $r ?> V<?= $y0 ?> Z"/><?php endif; ?>
+          </g>
+          <?php if ($i === 0 || $i === $n - 1 || ($n > 7 && $i === intdiv($n, 2)) || $n === 7): ?>
+            <text x="<?= $x + $bw / 2 ?>" y="<?= $H - 6 ?>" class="ax" text-anchor="middle"><?= h($fecha) ?></text>
+          <?php endif; ?>
+        <?php $i++; endforeach; ?>
+      </svg>
+      <div class="tip" id="tip" hidden></div>
+      </div>
+      <details><summary>Ver los datos en tabla</summary>
+        <table class="list"><thead><tr><th>Día</th><th class="right">Visitantes</th><th class="right">Páginas vistas</th><th class="right">Formularios</th></tr></thead><tbody>
+        <?php foreach (array_reverse($dias, true) as $dia => $d): ?><tr><td><?= h(date('d/m/Y', strtotime($dia))) ?></td><td class="right"><?= (int)($d['visitantes'] ?? 0) ?></td><td class="right"><?= (int)($d['vistas'] ?? 0) ?></td><td class="right"><?= array_sum($d['envios'] ?? []) ?></td></tr><?php endforeach; ?>
+        </tbody></table>
+      </details>
+    </div>
+
+    <div class="g2 statsg">
+      <div class="card"><h2>Fichas de jugadores más vistas</h2>
+        <?php $f2 = []; foreach ($fichas as $k => $v) $f2[$etiqueta((string)$k)] = $v; $lista($f2, $vistas); ?>
+        <p class="muted">Páginas vistas de cada ficha. Útil para enseñar a jugadores y marcas.</p></div>
+      <div class="card"><h2>De dónde llegan</h2>
+        <?php $o2 = $orig; if ($directo) $o2['Directo o desconocido'] = $directo; arsort($o2); $lista($o2, $vis); ?>
+        <p class="muted">Visitantes por origen. Las apps (Instagram, WhatsApp) a veces no dicen de dónde vienen: usa enlaces con <code>?utm_source=instagram</code>.</p></div>
+      <div class="card"><h2>Páginas más vistas</h2>
+        <?php $p2 = []; foreach ($paginas as $k => $v) $p2[$etiqueta((string)$k)] = $v; $lista($p2, $vistas); ?></div>
+      <div class="card"><h2>Dispositivos</h2>
+        <?php $lista(['Móvil' => $disp['movil'] ?? 0, 'Ordenador' => $disp['ordenador'] ?? 0], max(1, array_sum($disp))); ?>
+        <h2 style="margin-top:20px">Formularios enviados</h2>
+        <?php $e2 = []; foreach ($envios as $k => $v) $e2[['propuesta' => 'Propuestas de marcas', 'alta' => 'Solicitudes de alta', 'contacto' => 'Contactos'][$k] ?? $k] = $v; $lista($e2, max(1, array_sum($envios))); ?></div>
+    </div>
+
+    <div class="card">
+      <h2>Cómo medir una campaña</h2>
+      <p>Añade <code>?utm_source=</code> y un nombre al enlace que compartas, y aquí verás cuánta gente entra por él. Por ejemplo, en la bio de Instagram:</p>
+      <p><code><?= h('https://' . ($_SERVER['HTTP_HOST'] ?? 'www.padelenvivo.com') . '/?utm_source=instagram') ?></code></p>
+      <p class="muted">Sin cookies ni servicios externos: no se guardan IP ni datos personales, solo recuentos. Tus propias visitas con la sesión del panel abierta no cuentan.</p>
+    </div>
+    <script>
+    (function(){var tip=document.getElementById('tip'),wrap=tip.parentNode;
+      [].forEach.call(document.querySelectorAll('.col'),function(g){
+        g.addEventListener('mouseenter',function(){tip.textContent=g.dataset.tip;tip.hidden=false;g.classList.add('on');});
+        g.addEventListener('mousemove',function(e){var r=wrap.getBoundingClientRect();tip.style.left=Math.min(r.width-170,Math.max(0,e.clientX-r.left-80))+'px';tip.style.top=(e.clientY-r.top-44)+'px';});
+        g.addEventListener('mouseleave',function(){tip.hidden=true;g.classList.remove('on');});
+      });})();
+    </script>
+    <?php admin_foot(); exit;
+
 /* ---------- inicio: lista de jugadores ---------- */
 default:
     $js = jugadores_all(false);
@@ -567,7 +686,7 @@ function admin_head(string $title, string $active = ''): void {
 <?php if (is_admin()): $nav = fn($p, $t) => '<a href="' . h($A) . '?p=' . $p . '"' . ($active === $p ? ' aria-current="page"' : '') . '>' . $t . '</a>'; ?>
 <header class="bar"><div class="in">
   <a class="logo" href="<?= h($A) ?>"><img src="<?= h($B) ?>assets/padelenvivo.jpg" alt="Padel en Vivo"><span>Panel</span></a>
-  <nav><?= $nav('inicio', 'Jugadores') ?><?= $nav('solicitudes', 'Propuestas') ?><?= $nav('ajustes', 'Ajustes') ?><?= $nav('actualizar', 'Actualizar web') ?><a href="<?= h($A) ?>?p=salir">Salir</a></nav>
+  <nav><?= $nav('inicio', 'Jugadores') ?><?= $nav('estadisticas', 'Estadísticas') ?><?= $nav('solicitudes', 'Propuestas') ?><?= $nav('ajustes', 'Ajustes') ?><?= $nav('actualizar', 'Actualizar web') ?><a href="<?= h($A) ?>?p=salir">Salir</a></nav>
 </div></header>
 <?php endif; ?>
 <main class="in">

@@ -102,3 +102,31 @@ form.danger{margin-top:30px;text-align:right}
 .emlog li{padding:5px 0;border-bottom:1px solid var(--line)}
 .emlog li.ok::before{content:"● ";color:var(--green)}
 .emlog li.err::before{content:"● ";color:var(--red)}
+/* estadísticas */
+.seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg a{text-decoration:none;color:var(--muted);font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px}
+.seg a[aria-current=page]{background:var(--ink);color:#fff}
+.tiles4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tiles4 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.tiles4 b{display:block;font-size:34px;letter-spacing:-.02em;line-height:1.1}
+.tiles4 span{color:var(--muted);font-size:13px}
+@media(max-width:760px){.tiles4{grid-template-columns:1fr 1fr}}
+.card h2{margin:0 0 12px;font-size:17px}
+.chartwrap{position:relative}
+.chartcard svg{width:100%;height:auto;display:block}
+.chartcard .grid{stroke:#ECE9E4;stroke-width:1}
+.chartcard .grid.base{stroke:#C9C4BC}
+.chartcard .ax{fill:var(--muted);font-size:11px}
+.chartcard .bar{fill:var(--red)}
+.chartcard .hit{fill:transparent}
+.chartcard .col.on .hit{fill:rgba(0,0,0,.04)}
+.chartcard .col.on .bar{fill:var(--red-d)}
+.tip{position:absolute;background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:6px 10px;border-radius:8px;pointer-events:none;white-space:nowrap;width:max-content}
+.chartcard details{margin-top:12px}
+.chartcard summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--red-d)}
+.chartcard details table{margin-top:10px}
+.statsg{gap:0 16px}
+.statsg .card{margin:16px 0 0}
+table.stats td{position:relative;padding:9px 10px}
+table.stats td:first-child{width:70%}
+.sbar{display:block;height:4px;border-radius:2px;background:var(--red);opacity:.85;margin-top:5px}

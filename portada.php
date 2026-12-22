@@ -14,6 +14,7 @@ $destacados = array_slice($jugadores, 0, 3);
 $hero = $destacados ? foto($destacados[0], 'portada') : '';
 if ($hero === '') $hero = $b . 'assets/portada/saque.jpg';
 $total = count($jugadores);
+stats_hit('portada');
 $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'www.padelenvivo.com');
 ?><!DOCTYPE html>
 <html lang="es">

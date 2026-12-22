@@ -21,6 +21,7 @@ $opts = function (array $lista, array $usadas): string {
     return $o;
 };
 
+stats_hit('buscador');
 page_header('Jugadores · Padel en Vivo', 'Perfiles de jugadores de pádel con proyección que buscan patrocinador: resultados, ranking, audiencia y paquetes de patrocinio.', 'home', $hero);
 ?>
 <section class="hero"><div class="wrap">
