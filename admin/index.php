@@ -4,6 +4,16 @@
  * Páginas: ?p=inicio | nuevo | editar | solicitudes | ajustes | actualizar | salir
  */
 declare(strict_types=1);
+
+// Si algo falla, el administrador ve el error en lugar de una página en blanco.
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true) || empty($_SESSION['admin'])) return;
+    echo '<div style="margin:20px;padding:16px;border:2px solid #D20032;border-radius:10px;background:#FDE8EC;color:#8A0F28;font:15px/1.5 system-ui,sans-serif">'
+        . '<b>El panel ha dado un error.</b> Copia este texto y pásaselo a quien mantiene la web:<br><code>'
+        . htmlspecialchars($e['message'] . ' · ' . basename($e['file']) . ':' . $e['line'], ENT_QUOTES, 'UTF-8') . '</code></div>';
+});
+
 require dirname(__DIR__) . '/lib/app.php';
 require dirname(__DIR__) . '/lib/uploads.php';
 require dirname(__DIR__) . '/lib/updater.php';
