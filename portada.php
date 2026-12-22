@@ -47,8 +47,8 @@ $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'www.padelenvivo.com');
   <div class="wrap">
     <div class="hh-txt">
       <span class="status">En directo desde Mallorca</span>
-      <h1>El pádel<br>que viene,<br><em>en vivo.</em></h1>
-      <p>Conectamos marcas con jugadores con proyección y contamos sus partidos como se merecen: en directo, en vídeo y en foto.</p>
+      <h1>Apuesta<br>por los que<br><em>vienen.</em></h1>
+      <p>Jugadores de pádel con proyección que buscan patrocinador. Te los presentamos, gestionamos el acuerdo y lo contamos en directo.</p>
       <div class="ctas">
         <a class="btn" href="<?= h($b) ?>">Ver jugadores</a>
         <a class="btn ghost" href="#marcas">Quiero patrocinar</a>
