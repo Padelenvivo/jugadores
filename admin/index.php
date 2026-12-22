@@ -7,6 +7,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/lib/app.php';
 require dirname(__DIR__) . '/lib/uploads.php';
 require dirname(__DIR__) . '/lib/updater.php';
+require dirname(__DIR__) . '/lib/mailer.php';
 
 ensure_dirs();
 session_begin();
@@ -387,6 +388,10 @@ case 'solicitudes':
 
 /* ---------- ajustes ---------- */
 case 'ajustes':
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['probar_email'])) {
+        [$ok, $err] = email_enviar($c['email'], 'Prueba de envío · Panel de Jugadores', "Si lees esto, los avisos de propuestas y altas funcionan.\n\n" . date('d/m/Y H:i'));
+        go($A . '?p=ajustes', $ok ? 'Email de prueba enviado a ' . $c['email'] . '. Mira la bandeja de entrada (y Spam la primera vez).' : 'No se ha podido enviar: ' . $err, $ok ? 'ok' : 'err');
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nuevo = [];
         $mail = post('email', 160);
@@ -401,6 +406,14 @@ case 'ajustes':
         $nuevo['github_branch'] = post('github_branch', 60) ?: 'main';
         if (isset($_POST['quitar_token'])) $nuevo['github_token'] = '';
         elseif (post('github_token', 200) !== '') $nuevo['github_token'] = post('github_token', 200);
+        $nuevo['smtp_host'] = preg_replace('/[^a-z0-9.-]/i', '', post('smtp_host', 120));
+        $nuevo['smtp_port'] = max(0, min(65535, (int)($_POST['smtp_port'] ?? 465)));
+        $nuevo['smtp_seguridad'] = ($_POST['smtp_seguridad'] ?? 'ssl') === 'tls' ? 'tls' : 'ssl';
+        $su = post('smtp_user', 160);
+        if ($su !== '' && !filter_var($su, FILTER_VALIDATE_EMAIL)) go($A . '?p=ajustes', 'El usuario SMTP debe ser la dirección completa del buzón.', 'err');
+        $nuevo['smtp_user'] = $su;
+        if (isset($_POST['quitar_smtp_pass'])) $nuevo['smtp_pass'] = '';
+        elseif ((string)($_POST['smtp_pass'] ?? '') !== '') $nuevo['smtp_pass'] = mb_substr((string)$_POST['smtp_pass'], 0, 200);
         $p1 = (string)($_POST['pass'] ?? '');
         if ($p1 !== '') {
             if (!password_verify((string)($_POST['pass_actual'] ?? ''), $c['admin_hash'])) go($A . '?p=ajustes', 'La contraseña actual no es correcta.', 'err');
@@ -419,6 +432,21 @@ case 'ajustes':
         <label>Email donde llegan las propuestas<input type="email" name="email" value="<?= h($c['email']) ?>" required></label>
         <label>Remitente de los avisos<input type="email" name="remitente" value="<?= h($c['remitente']) ?>"><small>Debe ser del dominio de la web (no hace falta que exista el buzón).</small></label>
       </fieldset>
+      <fieldset><legend>Envío de emails (SMTP)</legend>
+        <p class="muted">Tu hosting no permite enviar emails directamente. Crea en cPanel un buzón, por ejemplo <b>no-responder@padelenvivo.com</b>, y pon aquí sus datos. Las propuestas se guardan siempre en el panel aunque el email falle.</p>
+        <div class="g3">
+          <label>Servidor<input name="smtp_host" value="<?= h($c['smtp_host']) ?>" placeholder="mail.padelenvivo.com"></label>
+          <label>Puerto<input name="smtp_port" type="number" value="<?= h($c['smtp_port']) ?>"></label>
+          <label>Seguridad<select name="smtp_seguridad"><option value="ssl" <?= $c['smtp_seguridad'] === 'ssl' ? 'selected' : '' ?>>SSL (puerto 465)</option><option value="tls" <?= $c['smtp_seguridad'] === 'tls' ? 'selected' : '' ?>>STARTTLS (puerto 587)</option></select></label>
+          <label>Usuario (email completo del buzón)<input name="smtp_user" value="<?= h($c['smtp_user']) ?>" placeholder="no-responder@padelenvivo.com" autocomplete="off"></label>
+          <label>Contraseña del buzón<input type="password" name="smtp_pass" value="" placeholder="<?= $c['smtp_pass'] !== '' ? 'Guardada · escribe otra para cambiarla' : '' ?>" autocomplete="new-password"></label>
+        </div>
+        <?php if ($c['smtp_pass'] !== ''): ?><label class="check"><input type="checkbox" name="quitar_smtp_pass"> Borrar la contraseña guardada</label><?php endif; ?>
+        <?php $log = array_slice(email_log_all(), 0, 5); if ($log): ?>
+          <span class="lbl">Últimos envíos</span>
+          <ul class="emlog"><?php foreach ($log as $l): ?><li class="<?= $l['ok'] ? 'ok' : 'err' ?>"><?= h(date('d/m H:i', strtotime($l['fecha']))) ?> · <?= $l['ok'] ? 'Enviado' : 'Error: ' . h($l['error']) ?> · <?= h($l['asunto']) ?></li><?php endforeach; ?></ul>
+        <?php endif; ?>
+      </fieldset>
       <fieldset><legend>GitHub (para «Actualizar web»)</legend>
         <div class="g3">
           <label>Repositorio<input name="github_repo" value="<?= h($c['github_repo']) ?>" placeholder="Padelenvivo/jugadores"></label>
@@ -434,7 +462,7 @@ case 'ajustes':
           <label>Repite la nueva<input type="password" name="pass2" minlength="10" autocomplete="new-password"></label>
         </div>
       </fieldset>
-      <div class="savebar"><button class="btn">Guardar ajustes</button></div>
+      <div class="savebar"><button class="btn">Guardar ajustes</button><button class="btn ghost" name="probar_email" value="1" formnovalidate>Enviar email de prueba</button><span class="muted">Guarda antes de probar.</span></div>
     </form>
     <?php admin_foot(); exit;
 

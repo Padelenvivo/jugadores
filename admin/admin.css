@@ -98,3 +98,7 @@ form.danger{margin-top:30px;text-align:right}
 .login h1{margin-bottom:8px}
 .login p{color:#4a4f57;margin-bottom:8px}
 .login .btn{margin-top:18px;width:100%}
+.emlog{list-style:none;margin-top:6px;font-size:13px}
+.emlog li{padding:5px 0;border-bottom:1px solid var(--line)}
+.emlog li.ok::before{content:"● ";color:var(--green)}
+.emlog li.err::before{content:"● ";color:var(--red)}

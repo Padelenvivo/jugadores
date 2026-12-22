@@ -57,15 +57,8 @@ foreach ($datos as $k => $v) $cuerpo .= $k . ':' . str_repeat(' ', max(1, 13 - m
 $cuerpo .= "\nMensaje:\n" . ($msg !== '' ? $msg : '—') . "\n";
 $cuerpo .= "\n--\nTambién la tienes en el panel: " . ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'padelenvivo.com') . base_url() . "admin/?p=solicitudes\n";
 
-$c = config();
-$cab = [
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: 8bit',
-    'From: =?UTF-8?B?' . base64_encode('Padel en Vivo · Jugadores') . '?= <' . $c['remitente'] . '>',
-    'Reply-To: ' . $email,
-];
-$enviado = @mail($c['email'], '=?UTF-8?B?' . base64_encode($asunto) . '?=', $cuerpo, implode("\r\n", $cab), '-f' . $c['remitente']);
+require __DIR__ . '/lib/mailer.php';
+email_enviar(config()['email'], $asunto, $cuerpo, $email);
 
 // Aunque falle el email, la solicitud queda guardada en el panel.
 salir(true, $form === 'propuesta'

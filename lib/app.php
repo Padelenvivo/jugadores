@@ -77,6 +77,11 @@ function config(): array {
         'github_repo'   => '',
         'github_branch' => 'main',
         'github_token'  => '',
+        'smtp_host'      => '',
+        'smtp_port'      => 465,
+        'smtp_seguridad' => 'ssl',
+        'smtp_user'      => '',
+        'smtp_pass'      => '',
     ];
     $f = DATA . '/config.php';
     $c = is_file($f) ? array_merge($def, (array)(include $f)) : $def;
