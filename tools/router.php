@@ -7,6 +7,10 @@
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $app  = dirname(__DIR__);
 $pref = '/' . basename($app) . '/';
+if ($path === '/') { // imita la regla de public_html/.htaccess que sirve la portada
+    $_SERVER['SCRIPT_NAME'] = $pref . 'portada.php'; $_SERVER['SCRIPT_FILENAME'] = $app . '/portada.php';
+    chdir($app); require $app . '/portada.php'; return true;
+}
 if (strpos($path, $pref) !== 0) return false;
 $rel = substr($path, strlen($pref));
 

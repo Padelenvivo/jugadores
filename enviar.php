@@ -28,7 +28,7 @@ function campo(string $k, int $max = 200): string {
 }
 function linea(string $v): string { return str_replace("\n", ' ', $v); }
 
-$form   = campo('form', 20) === 'alta' ? 'alta' : 'propuesta';
+$form   = in_array(campo('form', 20), ['alta', 'contacto'], true) ? campo('form', 20) : 'propuesta';
 $nombre = linea(campo('nombre', 120));
 $email  = linea(campo('email', 160));
 $tel    = linea(campo('tel', 40));
@@ -44,6 +44,10 @@ if ($form === 'propuesta') {
     $jug = trim($j['nombre'] . ' ' . $j['apellido']);
     $asunto = "Propuesta de patrocinio para $jug · $empresa";
     $datos = ['Jugador' => $jug, 'Le interesa' => linea(campo('pack', 80)), 'Nombre' => $nombre, 'Empresa' => $empresa, 'Email' => $email, 'Teléfono' => $tel];
+} elseif ($form === 'contacto') {
+    $interes = linea(campo('interes', 80));
+    $asunto = "Contacto web · $interes · $nombre";
+    $datos = ['Interés' => $interes, 'Nombre' => $nombre, 'Email' => $email, 'Teléfono' => $tel];
 } else {
     $tipo = linea(campo('tipo', 80));
     $asunto = "Nueva solicitud de alta · $tipo · $nombre";
@@ -61,6 +65,8 @@ require __DIR__ . '/lib/mailer.php';
 email_enviar(config()['email'], $asunto, $cuerpo, $email);
 
 // Aunque falle el email, la solicitud queda guardada en el panel.
-salir(true, $form === 'propuesta'
-    ? 'Gracias. Hemos recibido tu propuesta y te responderemos lo antes posible.'
-    : 'Gracias. Hemos recibido tu solicitud y te contactaremos pronto.');
+salir(true, match ($form) {
+    'propuesta' => 'Gracias. Hemos recibido tu propuesta y te responderemos lo antes posible.',
+    'contacto'  => 'Gracias. Hemos recibido tu mensaje y te responderemos lo antes posible.',
+    default     => 'Gracias. Hemos recibido tu solicitud y te contactaremos pronto.',
+});

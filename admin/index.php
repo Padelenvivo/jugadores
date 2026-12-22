@@ -370,15 +370,15 @@ case 'solicitudes':
     $sol = solicitudes_all();
     admin_head('Propuestas recibidas', 'solicitudes');
     ?>
-    <div class="headrow"><h1>Propuestas y altas</h1>
+    <div class="headrow"><h1>Propuestas, altas y contactos</h1>
       <div class="row"><?php if ($sol): ?><a class="btn ghost" href="<?= h($A) ?>?p=solicitudes&amp;csv=1">Descargar Excel (CSV)</a>
       <form method="post"><?= csrf_field() ?><button class="btn ghost" name="leidas" value="1">Marcar todas como leídas</button></form><?php endif; ?></div>
     </div>
     <?php if (!$sol): ?><p class="empty">Todavía no ha llegado ninguna. Cuando una marca envíe una propuesta o alguien pida el alta, aparecerá aquí y te llegará un email a <?= h($c['email']) ?>.</p><?php endif; ?>
     <?php foreach ($sol as $s): $d = $s['datos']; ?>
       <article class="sol<?= empty($s['leida']) ? ' nueva' : '' ?>">
-        <header><span class="tag <?= $s['form'] === 'propuesta' ? 'red' : '' ?>"><?= $s['form'] === 'propuesta' ? 'Propuesta' : 'Alta' ?></span>
-          <b><?= h($s['form'] === 'propuesta' ? ($d['Empresa'] ?? '') . ' → ' . ($d['Jugador'] ?? '') : ($d['Nombre'] ?? '') . ' · ' . ($d['Tipo'] ?? '')) ?></b>
+        <header><span class="tag <?= $s['form'] === 'propuesta' ? 'red' : ($s['form'] === 'contacto' ? 'green' : '') ?>"><?= ['propuesta' => 'Propuesta', 'contacto' => 'Contacto', 'alta' => 'Alta'][$s['form']] ?? 'Alta' ?></span>
+          <b><?= h(match ($s['form']) { 'propuesta' => ($d['Empresa'] ?? '') . ' → ' . ($d['Jugador'] ?? ''), 'contacto' => ($d['Nombre'] ?? '') . ' · ' . ($d['Interés'] ?? ''), default => ($d['Nombre'] ?? '') . ' · ' . ($d['Tipo'] ?? '') }) ?></b>
           <time><?= h(date('d/m/Y H:i', strtotime($s['fecha']))) ?></time></header>
         <dl><?php foreach ($d as $k => $v): if ($v === '') continue; ?><div><dt><?= h($k) ?></dt><dd><?php if ($k === 'Email'): ?><a href="mailto:<?= h($v) ?>"><?= h($v) ?></a><?php elseif ($k === 'Teléfono'): ?><a href="tel:<?= h(preg_replace('/[^\d+]/', '', $v)) ?>"><?= h($v) ?></a><?php else: ?><?= h($v) ?><?php endif; ?></dd></div><?php endforeach; ?></dl>
         <?php if ($s['mensaje'] !== ''): ?><p><?= nl($s['mensaje']) ?></p><?php endif; ?>
@@ -516,7 +516,7 @@ default:
     admin_head('Jugadores', 'inicio');
     ?>
     <div class="headrow"><h1>Jugadores</h1><a class="btn ghost" href="<?= h($B) ?>" target="_blank">Ver la web</a></div>
-    <?php if ($nuevas): ?><a class="flash ok" style="display:block" href="<?= h($A) ?>?p=solicitudes">Tienes <?= $nuevas ?> propuesta<?= $nuevas > 1 ? 's' : '' ?> o alta<?= $nuevas > 1 ? 's' : '' ?> sin leer →</a><?php endif; ?>
+    <?php if ($nuevas): ?><a class="flash ok" style="display:block" href="<?= h($A) ?>?p=solicitudes">Tienes <?= $nuevas ?> mensaje<?= $nuevas > 1 ? 's' : '' ?> sin leer (propuestas, altas o contactos) →</a><?php endif; ?>
     <table class="list">
       <thead><tr><th></th><th>Jugador</th><th>Estado</th><th>Actualizado</th><th></th></tr></thead>
       <tbody>
