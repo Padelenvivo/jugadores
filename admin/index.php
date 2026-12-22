@@ -536,7 +536,8 @@ case 'actualizar':
 
 /* ---------- estadísticas de visitas ---------- */
 case 'estadisticas':
-    $n = in_array((int)($_GET['dias'] ?? 30), [7, 30, 90], true) ? (int)$_GET['dias'] : 30;
+    $n = (int)($_GET['dias'] ?? 30);
+    if (!in_array($n, [7, 30, 90], true)) $n = 30;
     $dias = stats_dias($n);
     $vis = array_sum(array_map(fn($d) => $d['visitantes'] ?? 0, $dias));
     $vistas = array_sum(array_map(fn($d) => $d['vistas'] ?? 0, $dias));
@@ -572,7 +573,7 @@ case 'estadisticas':
         echo '</tbody></table>';
     };
     admin_head('Estadísticas', 'estadisticas');
-    $max = max(1, max(array_map(fn($d) => $d['visitantes'] ?? 0, $dias)));
+    $max = max(1, ...array_map(fn($d) => (int)($d['visitantes'] ?? 0), array_values($dias)), ...[0]);
     $paso = $max <= 4 ? 1 : (int)ceil($max / 4);
     $tope = $paso * (int)ceil($max / $paso);
     $W = 900; $H = 220; $L = 34; $BM = 24; $T = 8;
